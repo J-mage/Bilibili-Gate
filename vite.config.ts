@@ -64,8 +64,17 @@ const fileName = `${packageName}${miniSuffix}.user.js`
 const metaFileName = `${packageName}${miniSuffix}.meta.js`
 const willExternalAntd = false //  !minify
 
+// 产物 userscript 里 downloadURL / updateURL 指向哪个仓库
+// - GitHub Actions: GITHUB_REPOSITORY 即 {owner}/{repo}, 自动指向当前仓库(fork 也能自我更新)
+// - 本地构建: 回落到上游, 或用 USCRIPT_REPO=owner/repo 覆盖
+const [userscriptRepoOwner, userscriptRepoName] = (
+  process.env.USCRIPT_REPO ??
+  process.env.GITHUB_REPOSITORY ??
+  'magicdawn/Bilibili-Gate'
+).split('/')
+
 const branchBaseUrl = (branch: string) =>
-  `https://raw.githubusercontent.com/magicdawn/Bilibili-Gate/refs/heads/${branch}/`
+  `https://raw.githubusercontent.com/${userscriptRepoOwner}/${userscriptRepoName}/refs/heads/${branch}/`
 
 let downloadURL: string | undefined
 let updateURL: string | undefined

@@ -124,7 +124,9 @@ async function fetchMinCount(count: number, fetcherOptions: FetcherOptions, filt
 }
 
 export async function refreshForHome(fetcherOptions: FetcherOptions) {
-  let items = await fetchMinCount(getColumnCount(undefined, false) * 2, fetcherOptions, 5) // 7 * 2-row
+  // 内嵌模式(SectionRecommend): 首次刷新时 grid 可能还没挂载, 兜底 4 列
+  const columnCount = getColumnCount(undefined, false) || 4
+  let items = await fetchMinCount(columnCount * 2, fetcherOptions, 5) // 2 行
   if (fetcherOptions.tab === ETab.Watchlater) {
     items = items.slice(0, 20)
   }

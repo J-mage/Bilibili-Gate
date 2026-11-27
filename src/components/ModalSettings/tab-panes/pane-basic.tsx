@@ -1,5 +1,5 @@
 import { useHover, useMemoizedFn, useMount } from 'ahooks'
-import { Button, Tag } from 'antd'
+import { Button, Radio, Tag } from 'antd'
 import clsx from 'clsx'
 import { delay } from 'es-toolkit'
 import { useRef } from 'react'
@@ -26,14 +26,45 @@ import { settings, useSettingsSnapshot } from '$modules/settings'
 import { explainForFlag, toastAndReload } from '../index.shared'
 import { SettingsGroup, sharedClassNames } from './shared'
 
+type HomepageMode = 'pure' | 'inline' | 'float'
+
+const homepageModeOptions: Array<{ label: string; value: HomepageMode }> = [
+  { label: '覆盖默认推荐', value: 'pure' },
+  { label: '内嵌推荐块', value: 'inline' },
+  { label: '悬浮入口', value: 'float' },
+]
+
+const homepageModeTips: Record<HomepageMode, string> = {
+  pure: '整页只保留推荐块, 支持无限滚动 / 快捷键',
+  inline: '在默认首页推荐之上插入 2 行推荐块, 保留默认内容 (老样式)',
+  float: '保留默认首页, 仅在屏幕边缘保留入口按钮',
+}
+
+let reloading = false
+
 export function TabPaneBasic() {
-  const { style } = useSettingsSnapshot()
+  const { style, pureRecommend, homepageInlineSection } = useSettingsSnapshot()
+  const homepageMode: HomepageMode = pureRecommend ? 'pure' : homepageInlineSection ? 'inline' : 'float'
+
+  const setHomepageMode = useMemoizedFn((mode: HomepageMode) => {
+    // 两个字段组合表达三种首页形态, 保持互斥
+    settings.pureRecommend = mode === 'pure'
+    settings.homepageInlineSection = mode === 'inline'
+  })
 
   useMount(() => {
-    return subscribeKey(settings, 'pureRecommend', async (v) => {
+    // 三种形态的 DOM 结构完全不同, 切换后直接刷新
+    const onChanged = async () => {
+      if (reloading) return
+      reloading = true
       await delay(0)
       toastAndReload()
-    })
+    }
+    const unsubs = [
+      subscribeKey(settings, 'pureRecommend', onChanged),
+      subscribeKey(settings, 'homepageInlineSection', onChanged),
+    ]
+    return () => unsubs.forEach((fn) => fn())
   })
 
   const handleCopyScriptVersion = useMemoizedFn(() => {
@@ -84,24 +115,21 @@ export function TabPaneBasic() {
         <AccessKeyManage />
       </SettingsGroup>
 
-      <SettingsGroup
-        title='开关'
-        resetSettingPaths={['pureRecommend', 'multiSelect.showIcon', 'showBackForwardButtons']}
-      >
+      <SettingsGroup title='首页' resetSettingPaths={['pureRecommend', 'homepageInlineSection']}>
         <div className={sharedClassNames.settingsLine}>
-          <CheckboxSettingItem
-            configPath='pureRecommend'
-            label='覆盖默认推荐'
-            tooltip={
-              <>
-                {explainForFlag(
-                  '覆盖默认推荐内容',
-                  `保留默认首页; 你可以从屏幕边缘找到入口面板, 使用 ${APP_NAME} 的功能.`,
-                )}
-                P.S 需要刷新网页
-              </>
-            }
+          <span className='flex-none'>呈现方式</span>
+          <Radio.Group
+            size='small'
+            value={homepageMode}
+            options={homepageModeOptions}
+            onChange={(e) => setHomepageMode(e.target.value as HomepageMode)}
           />
+        </div>
+        <div className='mt-6px text-size-12px opacity-70'>{homepageModeTips[homepageMode]}</div>
+      </SettingsGroup>
+
+      <SettingsGroup title='开关' resetSettingPaths={['multiSelect.showIcon', 'showBackForwardButtons']}>
+        <div className={sharedClassNames.settingsLine}>
           <CheckboxSettingItem
             configPath={'multiSelect.showIcon'}
             label='「多选」按钮'

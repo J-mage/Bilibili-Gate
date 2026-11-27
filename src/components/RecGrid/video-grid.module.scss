@@ -59,6 +59,21 @@
   }
 }
 
+// 内嵌首页推荐块 (SectionRecommend): 固定 2 行, 多余卡片直接隐藏
+// 列数与 .video-grid-bili-feed4 保持一致
+.video-grid-limit-rows {
+  @media (width < 1400px) {
+    & > *:nth-child(n + 9) {
+      display: none !important;
+    }
+  }
+  @media (width >= 1400px) {
+    & > *:nth-child(n + 11) {
+      display: none !important;
+    }
+  }
+}
+
 .video-grid-custom {
   // gap
   $col-gap: clamp(10px, 1.1cqw, 20px);

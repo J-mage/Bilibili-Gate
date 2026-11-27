@@ -24,6 +24,12 @@ export const initialSettings = {
   //  - 2024-03-18 bili-feed4 以前的内测首页现在是默认首页, 这里更名为全屏模式, 默认为 true
   pureRecommend: true,
 
+  // 内嵌推荐块 (老样式): pureRecommend 为 false 时生效
+  // - 在默认首页自带推荐之上插入推荐块, 不覆盖默认内容
+  // - 与原版一样: 固定 2 行, 不支持无限滚动
+  // - 关闭时: 仅保留屏幕边缘的悬浮入口 (GateFloatEntry)
+  homepageInlineSection: false,
+
   /**
    * ETab.app-recommend
    */
