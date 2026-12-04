@@ -10,6 +10,7 @@ import {
   sortFavFolders,
   type FavFolderOrder,
 } from '$components/ModalFavManager/fav-folder-order'
+import { RefreshFavFoldersButton } from '$components/ModalFavManager/fragments'
 import { useOnRefresh } from '$components/Recommends/rec.shared'
 import { sidebarBottomLine, useRevealMenuSelectedKey, useSidebarVisible } from '$components/RecSidebar/sidebar-shared'
 import { ETab } from '$enums'
@@ -22,15 +23,13 @@ import { sortListByName } from '$utility/sort'
 import { proxyWithLocalStorage } from '$utility/valtio'
 import { usePopupContainer } from '../../_base'
 import { dropdownMenuStyle } from '../../_shared'
-import { decodeFavFolderAttr, isFavFolderPrivate } from '../fav-util'
+import { FavFolderIcon } from '../fav-util'
 import { favStore, updateFavList, type FavStore } from '../store'
 import type { TransferDirection } from 'antd/es/transfer'
 import type { FavAllService } from '../service/fav-all'
 import type { FavFolderBasicService } from '../service/fav-folder'
 
 export const IconForAll = IconLucideList
-export const IconForPrivateFolder = IconLucideFolderLock
-export const IconForPublicFolder = IconLucideFolder
 export const IconForCollection = IconIonLayersOutline
 
 const viewLocalStore = proxyWithLocalStorage(
@@ -52,9 +51,11 @@ function useScopeMenus(parentView: 'sidebarView' | 'tabbarView', extraOnMenuItem
     let menuItemFavFolders: PossibleAntMenuItem
     {
       let _folders = folders
-      let labelAddon: ReactNode
+      let folderRefreshButton: ReactNode
+      let orderSwitcher: ReactNode
       if (parentView === 'sidebarView') {
-        labelAddon = needFavFolderOrderSwitcher && (
+        folderRefreshButton = <RefreshFavFoldersButton />
+        orderSwitcher = needFavFolderOrderSwitcher && (
           <FavFolderOrderSwitcher
             className='ml-4'
             value={sidebarFavFolderOrder}
@@ -64,13 +65,8 @@ function useScopeMenus(parentView: 'sidebarView' | 'tabbarView', extraOnMenuItem
         _folders = sortFavFolders(folders, sidebarFavFolderOrder)
       }
       const subMenus: AntMenuItem[] = _folders.map((f) => {
-        const { isPrivate } = decodeFavFolderAttr(f.attr)
         const key: FavStore['selectedKey'] = `fav-folder:${f.id}`
-        const icon = isPrivate ? (
-          <IconForPrivateFolder title='私密收藏夹' />
-        ) : (
-          <IconForPublicFolder title='公开收藏夹' />
-        )
+        const icon = <FavFolderIcon attr={f.attr} />
         const label = `${f.title} (${f.media_count})`
         return {
           key,
@@ -86,7 +82,15 @@ function useScopeMenus(parentView: 'sidebarView' | 'tabbarView', extraOnMenuItem
       })
       menuItemFavFolders = !!_folders.length && {
         type: 'group',
-        label: <div className='flex items-center justify-between line-height-snug'>收藏夹{labelAddon}</div>,
+        label: (
+          <div className='flex items-center justify-between line-height-snug'>
+            <span className='inline-flex-center gap-x-1'>
+              收藏夹
+              {folderRefreshButton}
+            </span>
+            {orderSwitcher}
+          </div>
+        ),
         children: subMenus,
       }
     }
@@ -197,11 +201,7 @@ export function FavTabbarView({ extraContent }: { extraContent?: ReactNode }) {
 
   const dropdownButtonClassName = 'relative top-[-0.5px] size-15px'
   const dropdownButtonIcon = selectedFavFolder ? (
-    isFavFolderPrivate(selectedFavFolder.attr) ? (
-      <IconForPrivateFolder className={dropdownButtonClassName} />
-    ) : (
-      <IconForPublicFolder className={dropdownButtonClassName} />
-    )
+    <FavFolderIcon attr={selectedFavFolder.attr} className={dropdownButtonClassName} />
   ) : selectedFavCollection ? (
     <IconForCollection className={dropdownButtonClassName} />
   ) : (
@@ -311,7 +311,8 @@ export function ViewingAllExcludeFolderConfig({
 
 export function FavSidebarView() {
   const { menuItems, selectedKey } = useScopeMenus('sidebarView')
-  const { menuRef } = useRevealMenuSelectedKey(menuItems, selectedKey)
+  const { autoReveal } = useSnapshot(settings.fav.sidebar)
+  const { menuRef } = useRevealMenuSelectedKey(menuItems, selectedKey, autoReveal)
   return (
     <>
       <Menu ref={menuRef} items={menuItems} selectedKeys={[selectedKey]} mode='inline' inlineIndent={10} />

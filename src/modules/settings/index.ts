@@ -175,6 +175,9 @@ export const initialSettings = {
     useCustomFavPicker: {
       onPlayPage: false,
     },
+    sidebar: {
+      autoReveal: true,
+    },
   },
 
   /**

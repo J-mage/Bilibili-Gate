@@ -9,8 +9,8 @@ import { EApiType, ELiveStatus } from '$enums'
 import { AntdTooltip } from '$modules/antd/custom'
 import { IconForChargeOnly } from '$modules/icon'
 import { normalizeDynamicFeedItem } from '$modules/rec-services/dynamic-feed/api/df-normalize'
-import { isFavFolderPrivate } from '$modules/rec-services/fav/fav-util'
-import { IconForCollection, IconForPrivateFolder, IconForPublicFolder } from '$modules/rec-services/fav/views'
+import { decodeFavFolderAttr } from '$modules/rec-services/fav/fav-util'
+import { IconForCollection } from '$modules/rec-services/fav/views'
 import {
   ApiDtToDeviceTypeStringMap,
   buildHistoryItemUrl,
@@ -99,7 +99,7 @@ export interface IVideoCardData {
   // author
   authorName?: string
   authorFace?: string
-  authorMid?: string
+  authorMid?: number
   followed?: boolean // 是否「已关注」
 
   // general top-mark
@@ -266,7 +266,7 @@ function apiIpadAppAdapter(item: AppRecItemExtend): IVideoCardData {
     // author
     authorName: item.args.up_name || descAuthorName,
     authorFace: item.avatar?.cover,
-    authorMid: item.args.up_id?.toString(),
+    authorMid: item.args.up_id,
 
     // desc
     appRecommendDesc: item.desc,
@@ -311,7 +311,7 @@ function apiPcAdapter(item: PcRecItemExtend): IVideoCardData {
     // author
     authorName: item.owner?.name,
     authorFace: item.owner?.face,
-    authorMid: String(item.owner?.mid),
+    authorMid: item.owner?.mid,
   }
 }
 
@@ -370,18 +370,13 @@ function apiWatchlaterAdapter(item: WatchlaterItemExtend): IVideoCardData {
     // author
     authorName: item.owner.name,
     authorFace: item.owner.face,
-    authorMid: String(item.owner.mid),
+    authorMid: item.owner.mid,
   }
 }
 
 function apiFavAdapter(item: FavItemExtend): IVideoCardData {
   const belongsToTitle = item.from === 'fav-folder' ? item.folder.title : item.collection.title
-  const Icon =
-    item.from === 'fav-folder'
-      ? isFavFolderPrivate(item.folder.attr)
-        ? IconForPrivateFolder
-        : IconForPublicFolder
-      : IconForCollection
+  const Icon = item.from === 'fav-folder' ? decodeFavFolderAttr(item.folder.attr).IconComponent : IconForCollection
   const title = NestedTitleHelper.buildTitle(belongsToTitle, item.title)
   const titleRender = NestedTitleHelper.buildTitleReactNode(Icon, belongsToTitle, item.title)
 
@@ -413,7 +408,7 @@ function apiFavAdapter(item: FavItemExtend): IVideoCardData {
     // author
     authorName: item.upper.name,
     authorFace: item.upper.face,
-    authorMid: String(item.upper.mid),
+    authorMid: item.upper.mid,
   }
 }
 
@@ -447,7 +442,7 @@ function apiPopularGeneralAdapter(item: PopularGeneralItemExtend): IVideoCardDat
     // author
     authorName: item.owner.name,
     authorFace: item.owner.face,
-    authorMid: String(item.owner.mid),
+    authorMid: item.owner.mid,
   }
 }
 
@@ -479,7 +474,7 @@ function apiPopularWeeklyAdapter(item: PopularWeeklyItemExtend): IVideoCardData 
     // author
     authorName: item.owner.name,
     authorFace: item.owner.face,
-    authorMid: String(item.owner.mid),
+    authorMid: item.owner.mid,
   }
 }
 
@@ -547,7 +542,7 @@ function apiRankAdapter(item: RankItemExtend): IVideoCardData {
     // author
     authorName: item.owner.name,
     authorFace: item.owner.face,
-    authorMid: String(item.owner.mid),
+    authorMid: item.owner.mid,
   }
 }
 
@@ -587,7 +582,7 @@ function apiLiveAdapter(item: LiveItemExtend): IVideoCardData {
     // author
     authorName: item.uname,
     authorFace: item.face,
-    authorMid: String(item.uid),
+    authorMid: item.uid,
   }
 }
 
@@ -599,7 +594,7 @@ function apiSpaceUploadAdapter(item: SpaceUploadItemExtend): IVideoCardData {
   if (recommendReason === '-') recommendReason = undefined
   if (recommendReason && item.title.includes(recommendReason)) recommendReason = undefined
 
-  const authorMid = item.mid.toString()
+  const authorMid = item.mid
   const avid = item.aid.toString()
   const bvid = item.bvid
   const href = buildSpaceUploadVideoCardUrl(authorMid, bvid, avid)
@@ -712,7 +707,7 @@ function apiLikedAdapter(item: LikedItemExtend): IVideoCardData {
     // author
     authorName: item.author,
     authorFace: videoDetail?.owner.face,
-    authorMid: videoDetail?.owner.mid?.toString(),
+    authorMid: videoDetail?.owner.mid,
   }
 }
 
@@ -787,7 +782,7 @@ function apiHistoryAdapter(item: HistoryItemExtend): IVideoCardData {
 
     // author
     authorFace: item.author_face || undefined,
-    authorMid: (item.author_mid || undefined)?.toString(), // 可能为无意义的 0
+    authorMid: item.author_mid || undefined, // 可能为无意义的 0
     authorName: item.author_name || undefined,
 
     // bottom

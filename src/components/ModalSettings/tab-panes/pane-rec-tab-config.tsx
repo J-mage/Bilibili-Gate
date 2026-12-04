@@ -36,6 +36,7 @@ import { TagItemDisplay } from '../EditableListSettingItem'
 import { explainForFlag } from '../index.shared'
 import { SettingsGroup, sharedClassNames } from './shared'
 import type { FollowGroup } from '$modules/bilibili/me/follow-group/types/groups'
+import type { UpMidType } from '$modules/bilibili/user/types'
 
 export function TabPaneRecTabsConfig() {
   const { dynamicFeed } = useSettingsSnapshot()
@@ -114,6 +115,17 @@ export function TabPaneRecTabsConfig() {
                 configPath='fav.addSeparator'
                 label='添加分割线'
                 tooltip='顺序显示时, 按收藏夹添加分割线'
+              />
+
+              <CheckboxSettingItem
+                configPath='fav.sidebar.autoReveal'
+                label='侧边栏: 自动滚动选中项'
+                tooltip={
+                  <>
+                    自动滚动侧边栏选中项到可视区域 <br />
+                    副作用: 切回收藏 Tab 时视频区可能不是在最顶部
+                  </>
+                }
               />
             </div>
           </div>
@@ -336,8 +348,8 @@ function VideoSourceTabSortableItem({ id }: { id: ETab }) {
 function DynamicFeedWhenViewAllHideIdsPanel() {
   const { hideIds } = useSnapshot(settings.dynamicFeed.whenViewAll)
 
-  const onDelete = useMemoizedFn(async (mid: string) => {
-    await updateSettingsInnerArray('dynamicFeed.whenViewAll.hideIds', { remove: [mid] })
+  const onDelete = useMemoizedFn(async (tag: string) => {
+    await updateSettingsInnerArray('dynamicFeed.whenViewAll.hideIds', { remove: [tag] })
   })
 
   const { groups } = useSnapshot(dfStore)
@@ -371,11 +383,11 @@ function DynamicFeedWhenViewAllHideIdsPanel() {
 }
 
 function DynamicFeedWhenViewAllHideIdTag({ tag, followGroups }: { tag: string; followGroups?: FollowGroup[] }) {
-  let mid: string | undefined
+  let mid: UpMidType | undefined
   let followGroupId: string | undefined
   let invalid = false
   if (tag.startsWith(DF_SELECTED_KEY_PREFIX_UP)) {
-    mid = tag.slice(DF_SELECTED_KEY_PREFIX_UP.length)
+    mid = Number(tag.slice(DF_SELECTED_KEY_PREFIX_UP.length))
   } else if (tag.startsWith(DF_SELECTED_KEY_PREFIX_GROUP)) {
     followGroupId = tag.slice(DF_SELECTED_KEY_PREFIX_GROUP.length)
   } else {

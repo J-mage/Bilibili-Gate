@@ -10,6 +10,7 @@ import { proxyMapWithGmStorage, subscribeOnKeys } from '$utility/valtio'
 import { DurationInputHelper } from '../_shared/duration-input-helper'
 import { getRecentUpdateUpList } from './up'
 import type { FollowGroup } from '$modules/bilibili/me/follow-group/types/groups'
+import type { UpMidType } from '$modules/bilibili/user/types'
 import type { DynamicPortalUp } from './up/portal-types'
 
 /**
@@ -54,14 +55,13 @@ let upNameInitial: string | undefined
 let groupIdInitial: number | undefined
 if (SHOW_DYNAMIC_FEED_ONLY) {
   if (QUERY_DYNAMIC_UP_MID) {
-    upMidInitial = QUERY_DYNAMIC_UP_MID
+    const num = Number(QUERY_DYNAMIC_UP_MID)
+    upMidInitial = !Number.isNaN(num) ? num : undefined
     upNameInitial = searchParams.get('dyn-name') ?? upMidInitial?.toString() ?? undefined
   } else if (QUERY_DYNAMIC_GROUP_ID !== undefined) {
     groupIdInitial = QUERY_DYNAMIC_GROUP_ID
   }
 }
-
-export type UpMidType = string
 
 export enum DynamicFeedContentFilter {
   All = 'all',
@@ -243,8 +243,7 @@ async function updateUpList(force = false) {
 async function updateGroups(force = false) {
   {
     const { followGroup, whenViewAll } = settings.dynamicFeed
-    const enabled =
-      followGroup.enabled || !!whenViewAll.hideIds.filter((x) => x.startsWith(DF_SELECTED_KEY_PREFIX_GROUP)).length
+    const enabled = followGroup.enabled || whenViewAll.hideIds.some((x) => x.startsWith(DF_SELECTED_KEY_PREFIX_GROUP))
     if (!enabled) return
   }
 
